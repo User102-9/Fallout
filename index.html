@@ -197,7 +197,7 @@
     .features { display: flex; gap: 24px; margin-top: 40px; }
     .features span { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-dark); }
 
-    /* USER PROFILE (NEW) */
+    /* USER PROFILE */
     .user-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 16px; backdrop-filter: blur(10px); }
     .user-avatar { width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--accent-color); box-shadow: 0 0 20px var(--accent-glow); margin-bottom: 15px; }
     .user-name { font-size: 24px; font-weight: 800; margin-bottom: 5px; color: var(--text-main); }
@@ -259,7 +259,6 @@
 
         <!-- Default Login View -->
         <div id="login-options" class="animate-in">
-          <!-- Notice the onclick triggers the JS function now -->
           <button class="btn-discord" onclick="loginWithDiscord()">
             <i class="fa-brands fa-discord"></i> Login with Discord
           </button>
@@ -271,7 +270,7 @@
           </button>
         </div>
 
-        <!-- New User Profile View (Hidden by default) -->
+        <!-- New User Profile View -->
         <div id="user-profile" class="user-profile hidden animate-in">
           <img id="profile-avatar" class="user-avatar" src="" alt="Avatar" />
           <div id="profile-name" class="user-name">Username</div>
@@ -328,9 +327,8 @@
     // 1. DISCORD AUTHENTICATION (PKCE)
     // ==========================================
     const CLIENT_ID = '1576663322173112614'; 
-    const REDIRECT_URI = window.location.origin; // Automatically uses your Vercel URL
+    const REDIRECT_URI = window.location.origin; // Automatically detects https://falloutsites.vercel.app
 
-    // Helper function to generate a random string
     function generateRandomString(length) {
       let text = '';
       const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -340,7 +338,6 @@
       return text;
     }
 
-    // Helper function to hash the string (SHA-256)
     async function generateCodeChallenge(codeVerifier) {
       const encoder = new TextEncoder();
       const data = encoder.encode(codeVerifier);
@@ -349,7 +346,6 @@
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    // Triggered when clicking "Login with Discord"
     async function loginWithDiscord() {
       const codeVerifier = generateRandomString(64);
       localStorage.setItem('code_verifier', codeVerifier);
@@ -361,27 +357,23 @@
       window.location.href = authUrl;
     }
 
-    // Logout function
     function logoutDiscord() {
       localStorage.removeItem('discord_user');
       localStorage.removeItem('discord_token');
       window.location.reload();
     }
 
-    // Check if user just came back from Discord
     async function checkAuthCallback() {
       const urlParams = new URLSearchParams(window.location.search);
       const code = urlParams.get('code');
       
       if (code) {
-        // Clean the URL so the code disappears from the address bar
         window.history.replaceState({}, document.title, "/");
         
         const codeVerifier = localStorage.getItem('code_verifier');
         if (!codeVerifier) return;
 
         try {
-          // Exchange the code for a token securely
           const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -399,13 +391,11 @@
           if (tokenData.access_token) {
             localStorage.setItem('discord_token', tokenData.access_token);
             
-            // Fetch User Info
             const userResponse = await fetch('https://discord.com/api/users/@me', {
               headers: { Authorization: `Bearer ${tokenData.access_token}` }
             });
             const userData = await userResponse.json();
             
-            // Save user and reload to show dashboard
             localStorage.setItem('discord_user', JSON.stringify(userData));
             window.location.reload();
           }
@@ -415,10 +405,8 @@
       }
     }
 
-    // Run this on load
     checkAuthCallback();
 
-    // Check if user is already logged in
     function checkLoginState() {
       const savedUser = localStorage.getItem('discord_user');
       if (savedUser) {
@@ -432,7 +420,6 @@
         document.getElementById('profile-name').textContent = user.username;
         document.getElementById('profile-id').textContent = '@' + user.id;
         
-        // Fetch Avatar (or use default)
         if (user.avatar) {
           document.getElementById('profile-avatar').src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`;
         } else {
